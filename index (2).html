@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JUZ40 — Апталық есеп</title>
+<style>
+:root{
+  --navy:#07172b; --navy2:#102743; --blue:#246ee9; --text:#172033;
+  --muted:#7d8797; --line:#e6eaf0; --bg:#f7f8fa; --green:#32a852;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:#111;color:var(--text)}
+button{font:inherit}
+.app{width:min(1500px,100vw);min-height:100vh;margin:auto;background:var(--bg);display:flex;overflow:hidden}
+.sidebar{width:210px;background:linear-gradient(180deg,#071a31,#071526);color:#fff;display:flex;flex-direction:column;padding:28px 12px 18px;flex-shrink:0}
+.logo{font-size:28px;font-weight:800;font-style:italic;padding:0 18px 35px;color:#fff}.logo span{color:#3781ff}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav button{border:0;background:transparent;color:#d7dfeb;text-align:left;padding:13px 15px;border-radius:8px;cursor:pointer;display:flex;gap:12px;align-items:center;font-size:14px}
+.nav button:hover,.nav button.active{background:#1550a5;color:#fff}
+.icon{width:20px;text-align:center;font-size:17px}
+.logout{margin-top:auto;color:#c8d1df;padding:13px 15px;font-size:14px}
+.main{flex:1;padding:28px 34px;overflow:auto}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.title{font-size:26px;font-weight:750}
+.controls{display:flex;gap:12px;align-items:center}
+.select,.export{background:#fff;border:1px solid #dfe4eb;border-radius:8px;padding:10px 14px;color:#253044;cursor:pointer}
+.export{display:flex;gap:8px;align-items:center}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(5,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 1px 2px rgba(10,30,60,.03)}
+.stat{min-height:145px}
+.stat-top{display:flex;gap:12px;align-items:center;color:#303b4d;font-size:13px;text-transform:uppercase;line-height:1.25}
+.circle{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#edf3ff}
+.stat-value{font-size:27px;font-weight:750;margin:13px 0 8px}
+.delta{font-size:12px}.up{color:var(--green)}.down{color:#df4141}.vs{font-size:11px;color:#9aa2ae;margin-top:6px}
+.middle{grid-template-columns:1fr 1.5fr;margin-top:14px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.metric{padding-bottom:15px;margin-bottom:13px;border-bottom:1px solid var(--line)}
+.metric:last-child{border:0;margin:0;padding:0}
+.metric-title{font-size:12px;text-transform:uppercase;color:#394354}
+.metric-row{display:flex;justify-content:space-between;align-items:center}
+.big{font-size:26px;font-weight:750;margin-top:8px}
+.donut{width:58px;height:58px;border-radius:50%;background:conic-gradient(#38a65a 0 60%,#e9edf1 60%);display:grid;place-items:center}
+.donut:after{content:"";width:40px;height:40px;background:#fff;border-radius:50%}
+.donut span{position:absolute;font-size:13px;z-index:1}
+.league{display:grid;grid-template-columns:55px 1fr 80px;gap:12px;align-items:center;margin:6px 0 18px}
+.medal{font-size:30px;text-align:center}
+.bar{height:6px;background:#edf0f3;border-radius:5px;overflow:hidden;margin-top:8px}
+.fill{height:100%;border-radius:5px}.gold{background:#e7ad24}.silver{background:#8b98a8}.bronze{background:#d06c2e}
+.league-name{font-size:12px;text-transform:uppercase}.league-num{font-size:20px;font-weight:750}.pct{text-align:right;font-size:13px}
+.smallrow{grid-template-columns:repeat(3,1fr);margin-top:14px}
+.smallcard{min-height:95px}.smallcard .num{font-size:25px;font-weight:750;margin:8px 0}.smallcard .pct{display:inline}
+.chart-card{margin-top:14px;padding-bottom:8px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;text-transform:uppercase}
+.legend{display:flex;gap:18px;color:#707988;text-transform:none}
+.legend i{display:inline-block;width:22px;height:2px;background:#b8bec8;vertical-align:middle;margin-right:5px}
+.legend .blue{background:#246ee9}
+.chart{height:230px;position:relative;margin-top:10px;border-bottom:1px solid #dfe4ea}
+.gridline{position:absolute;left:0;right:0;border-top:1px solid #edf0f4}
+.g1{top:18%}.g2{top:40%}.g3{top:62%}.g4{top:84%}
+svg{width:100%;height:100%;overflow:visible}
+.labels{display:grid;grid-template-columns:repeat(9,1fr);font-size:10px;color:#4d5664;text-align:center;margin-top:7px}
+.footer{text-align:center;color:#9aa2ae;font-size:11px;margin:12px}
+.draggable{cursor:grab}.dragging{opacity:.45}
+.toast{position:fixed;right:24px;bottom:24px;background:#12243b;color:#fff;padding:12px 16px;border-radius:8px;opacity:0;transform:translateY(10px);transition:.2s}
+.toast.show{opacity:1;transform:none}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.middle{grid-template-columns:1fr}.smallrow{grid-template-columns:1fr}.sidebar{width:175px}.main{padding:20px}}
+@media(max-width:700px){.sidebar{display:none}.main{padding:16px}.stats{grid-template-columns:1fr}.top{align-items:flex-start;gap:12px;flex-direction:column}.controls{width:100%}.select,.export{flex:1}}
+
+.demo-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+.demo-table th,.demo-table td{padding:14px 10px;text-align:left;border-bottom:1px solid #edf0f4}
+.demo-table th{color:#7d8797;font-weight:500}
+.listrow{display:flex;align-items:center;gap:20px;padding:16px 0;border-bottom:1px solid #edf0f4}
+.listrow:last-child{border:0}.listrow>div{flex:1}
+.notice{display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-bottom:1px solid #edf0f4}
+.notice:last-child{border:0}.notice>div:nth-child(2){flex:1}.notice-icon{font-size:16px}
+.settings{max-width:800px}.setting{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid #edf0f4}.setting:last-child{border:0}
+.switch{width:44px;height:24px;border-radius:20px;background:#dfe4eb;padding:3px;cursor:pointer;transition:.2s}.switch div{width:18px;height:18px;background:white;border-radius:50%;transition:.2s}.switch.on{background:#246ee9}.switch.on div{transform:translateX(20px)}
+.hero{margin-bottom:14px}.hero p{margin-bottom:0}
+
+.page-heading{display:flex;gap:14px;align-items:center;margin:2px 0 22px}.page-heading h2{margin:0;font-size:24px}.page-heading p{margin:4px 0 0;color:#7d8797;font-size:13px}
+.heading-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:28px}.heading-icon.heart{background:#fff1f2;color:#ef6b77;border:1px solid #ffd7dc}
+.wellbeing-layout{display:grid;grid-template-columns:1.7fr .65fr;gap:18px}.survey-card{padding:28px}.survey-progress{color:#7161cf;font-size:13px;margin-bottom:20px}.progress-line{height:5px;background:#e9eaf0;border-radius:5px;margin-top:8px}.progress-line span{display:block;height:100%;background:#7661e8;border-radius:5px}
+.question-block{margin:24px 0}.question-text{font-size:15px;font-weight:650;margin-bottom:13px}.answer-options{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.answer-btn{background:#fff;border:1px solid #e2e5eb;border-radius:8px;padding:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px}.answer-btn:hover{border-color:#a99be9;background:#faf9ff}.answer-btn.chosen{border:2px solid #7661e8;background:#f5f2ff}.face{font-size:18px}.primary-btn{display:block;margin:20px 0 0 auto;border:0;background:#6f5ce7;color:white;padding:12px 28px;border-radius:8px;cursor:pointer}.progress-card{text-align:center;padding:28px}.big-ring{width:140px;height:140px;border-radius:50%;margin:20px auto 12px;background:conic-gradient(#7661e8 0 0%,#e7eaf0 0 100%);display:grid;place-items:center;position:relative}.big-ring:after{content:"";position:absolute;width:108px;height:108px;background:white;border-radius:50%}.big-ring span{position:relative;z-index:1;font-size:22px;font-weight:700}.progress-count{color:#7d8797;font-size:13px}.progress-count b{color:#7661e8}.encourage{background:#fff9e9;border-radius:10px;padding:24px;text-align:center;margin-top:14px;color:#293044}.encourage .spark{font-size:35px;color:#e7b22e}.encourage p{font-size:13px;line-height:1.7;color:#5f6370}.privacy-note{text-align:center;color:#9aa2ae;font-size:11px;margin:15px 0}
+.wellbeing-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;margin:14px 0}.section-title{font-size:14px;font-weight:700}.score-row{display:grid;grid-template-columns:1.5fr 1fr 35px;gap:12px;align-items:center;margin:19px 0;font-size:12px}.score-bar{height:6px;background:#edf0f4;border-radius:5px}.score-bar span{display:block;height:100%;background:#7661e8;border-radius:5px}.dist-row{display:grid;grid-template-columns:60px 1fr;gap:10px;align-items:center;margin:19px 0}.dist-name{font-size:12px}.stacked{display:flex;height:24px;border-radius:5px;overflow:hidden}.stacked span{display:flex;align-items:center;justify-content:center;font-size:10px}.d1{background:#ee6e77}.d2{background:#f4a15b}.d3{background:#f1d066}.d4{background:#9dcd88}.d5{background:#4e9b69;color:#fff}.answers-table{margin-top:14px;overflow:auto}.searchbox{border:1px solid #e2e5eb;border-radius:7px;padding:9px 12px;color:#a0a7b2;width:220px;margin:10px 0}.wellbeing-table{min-width:1000px}.wellbeing-table small{font-weight:400;color:#8c94a2}.score-pill{display:inline-block;padding:5px 8px;border-radius:14px;font-size:11px}.s1{background:#ffe0e2}.s2{background:#ffe9dc}.s3{background:#fff3cf}.s4{background:#e4f4df}.s5{background:#d8f0df}.level{padding:5px 10px;border-radius:14px;font-size:11px}.level.good{background:#e5f3e6;color:#43804c}.level.mid{background:#fff1c9;color:#a27b18}.level.low{background:#ffe1e1;color:#d05252}
+@media(max-width:900px){.wellbeing-layout,.wellbeing-grid{grid-template-columns:1fr}.answer-options{grid-template-columns:repeat(5, minmax(60px,1fr))}}
+
+.role-switch{margin:10px 12px 18px;padding:10px;background:rgba(255,255,255,.06);border-radius:8px}.role-label{font-size:10px;color:#8994a7;margin-bottom:5px}.role-btn{width:100%;border:0;background:transparent;color:#fff;text-align:left;padding:4px 2px;cursor:pointer;font-size:12px}.role-btn span{float:right}
+.heading-icon.coordinator{background:#eef5ff;color:#246ee9}.coord-grid{display:grid;grid-template-columns:1.4fr .8fr;gap:14px}.coord-status{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #edf0f4}.coord-status:last-child{border:0}.coord-main{flex:1}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#eef2ff;color:#5d63a8;font-weight:700}.status{display:inline-block;padding:5px 9px;border-radius:14px;font-size:11px;white-space:nowrap}.status.good{background:#e5f3e7;color:#42804c}.status.wait{background:#fff2cf;color:#a07918}.status.bad{background:#ffe2e2;color:#ce4f55}.mini-kpi{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid #edf0f4}.mini-kpi:last-child{border:0}.mini-kpi span,.mini-kpi small{display:block;color:#7d8797;font-size:12px}.mini-kpi b{display:block;font-size:21px;margin-top:4px}.activity{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f4}.activity:last-child{border:0}.activity-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;background:#72bd7d}.activity-dot.blue{background:#4e8de8}.activity-dot.orange{background:#efa451}.primary-small{border:0;background:#246ee9;color:#fff;padding:8px 12px;border-radius:7px;cursor:pointer}.filter-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.hbar-row{display:grid;grid-template-columns:120px 1fr 50px;gap:15px;align-items:center;margin:18px 0;font-size:12px}.hbar{height:12px;background:#edf0f4;border-radius:10px;overflow:hidden}.hbar i{display:block;height:100%;border-radius:10px}.hbar i.good{background:#68ad73}.hbar i.wait{background:#e6b648}.hbar i.bad{background:#df6565}.wb-curator{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #edf0f4}.wb-curator:last-child{border:0}.coord-task{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid #edf0f4}.coord-task:last-child{border:0}.task-icon{width:32px;height:32px;border-radius:8px;background:#eef5ff;color:#246ee9;display:grid;place-items:center}.task-progress{height:5px;background:#edf0f4;border-radius:5px;margin-top:8px}.task-progress span{display:block;height:100%;background:#246ee9;border-radius:5px}.signal{display:flex;gap:13px;padding:16px 0;border-bottom:1px solid #edf0f4}.signal:last-child{border:0}.level-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px;font-size:11px;color:#7d8797}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:100;align-items:center;justify-content:center}.modal.show{display:flex}.modal-box{width:430px;background:#fff;border-radius:12px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.2)}.modal-box label{display:block;font-size:12px;color:#687184;margin:15px 0 6px}.modal-box input,.modal-box select,.modal-box textarea{width:100%;box-sizing:border-box;border:1px solid #dfe3e9;border-radius:7px;padding:10px;font:inherit}.modal-box textarea{height:80px;resize:none}.close{border:0;background:transparent;font-size:22px;cursor:pointer;color:#7d8797}
+@media(max-width:900px){.coord-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">JUZ<span>40</span></div>
+    <nav class="nav">
+      <div class="role-switch">
+  <div class="role-label">Рөл</div>
+  <button class="role-btn" onclick="switchRole()">Куратор <span>⌄</span></button>
+</div>
+<button onclick="page('Басты бет')"><span class="icon">⌂</span>Басты бет</button>
+      <button class="active" onclick="page('Апталық есеп')"><span class="icon">▣</span>Апталық есеп</button>
+      <button onclick="page('Оқушылар')"><span class="icon">♙</span>Оқушылар</button>
+      <button onclick="page('Сабақтар')"><span class="icon">▤</span>Сабақтар</button>
+      <button onclick="page('Тапсырмалар')"><span class="icon">☷</span>Тапсырмалар</button>
+      <button onclick="page('Тестер')"><span class="icon">▣</span>Тестер</button>
+      <button onclick="page('Аналитика')"><span class="icon">▥</span>Аналитика</button>
+      <button onclick="page('Менің жай-күйім')"><span class="icon">♡</span>Менің жай-күйім</button>
+      <button onclick="page('Жай-күй статистикасы')"><span class="icon">▥</span>Жай-күй статистикасы</button>
+      <button onclick="page('Хабарламалар')"><span class="icon">◌</span>Хабарламалар</button>
+      <button onclick="page('Параметрлер')"><span class="icon">⚙</span>Параметрлер</button>
+    </nav>
+    <div class="logout">⇥ &nbsp; Шығу</div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="title" id="pageTitle">Апталық есеп</div>
+      <div class="controls">
+        <button class="select" onclick="changeWeek()">▣ &nbsp; 2–8 маусым, 2025 &nbsp;⌄</button>
+        <button class="export" onclick="exportDemo()">⇩ &nbsp; Экспорттау</button>
+      </div>
+    </div>
+
+    <section id="dashboard">
+      <div id="pageContent"></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const coordinatorPages = {
+  "Координатор — Басты бет": {
+    title: "Координатор панелі",
+    content: `
+      <div class="page-heading"><div class="heading-icon coordinator">⌁</div><div><h2>Координатор панелі</h2><p>Кураторлар, оқушылар және апталық есептерді бақылау</p></div></div>
+      <div class="grid stats">
+        ${stat("◉","Белсенді куратор","18","▲ 2 осы апта","up")}
+        ${stat("👥","Барлық оқушы","642","▲ 34 осы апта","up")}
+        ${stat("✓","Есеп тапсырған","15 / 18","83%","up")}
+        ${stat("⚠","Назар қажет","3 куратор","▲ 1","down")}
+        ${stat("♥","Жай-күйі төмен","27 оқушы","4.2%","down")}
+      </div>
+      <div class="coord-grid">
+        <div class="card">
+          <div class="top"><div class="section-title">Кураторлардың апталық статусы</div><button class="select" onclick="coordFilter()">Барлығы ⌄</button></div>
+          ${coordStatus("Айдана Н.","12-сыныптар · 36 оқушы","Есеп тапсырылды","good","94%")}
+          ${coordStatus("Мейіржан А.","11-сыныптар · 42 оқушы","Есеп тапсырылды","good","88%")}
+          ${coordStatus("Данияр Т.","10-сыныптар · 39 оқушы","Есеп күтуде","wait","76%")}
+          ${coordStatus("Салтанат Е.","11-сыныптар · 35 оқушы","Назар қажет","bad","61%")}
+        </div>
+        <div class="card">
+          <div class="section-title">Координатордың бақылау тақтасы</div>
+          ${miniKpi("Апталық есеп","15 / 18","83%")}
+          ${miniKpi("Метрика толтырылуы","17 / 18","94%")}
+          ${miniKpi("Жай-күй сауалнамасы","598 / 642","93%")}
+          ${miniKpi("Ашық тапсырмалар","7","3 мерзімі жақын")}
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="top"><div class="section-title">Соңғы әрекеттер</div><button class="select" onclick="toast('Барлық әрекеттер — demo')">Барлығын көру</button></div>
+        ${activity("Айдана Н.","Апталық есеп тапсырды","5 мин бұрын","green")}
+        ${activity("Сіз","Данияр Т.-ға есеп тапсыру тапсырмасын жібердіңіз","32 мин бұрын","blue")}
+        ${activity("Мейіржан А.","2 оқушының жай-күйі төмен екенін белгіледі","1 сағ бұрын","orange")}
+      </div>`
+  },
+
+  "Кураторлар": {
+    title: "Кураторлар",
+    content: `
+      <div class="page-heading"><div class="heading-icon coordinator">♙</div><div><h2>Кураторлар</h2><p>Кураторлардың жұмысы мен көрсеткіштерін бақылау</p></div></div>
+      <div class="card">
+        <div class="top"><div class="section-title">Кураторлар тізімі</div><div><button class="select">Барлық топтар ⌄</button> <button class="primary-small" onclick="toast('Жаңа куратор қосу — demo')">+ Куратор қосу</button></div></div>
+        <table class="demo-table coordinator-table"><thead><tr><th>Куратор</th><th>Оқушы</th><th>Есеп</th><th>Метрика</th><th>Жай-күй</th><th>Орташа нәтиже</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+          ${curatorRow("Айдана Н.","36","100%","94%","35 / 36","86%","Жақсы","good")}
+          ${curatorRow("Мейіржан А.","42","100%","88%","40 / 42","81%","Жақсы","good")}
+          ${curatorRow("Данияр Т.","39","67%","76%","31 / 39","74%","Күтуде","wait")}
+          ${curatorRow("Салтанат Е.","35","50%","61%","28 / 35","68%","Назар қажет","bad")}
+          ${curatorRow("Аружан М.","41","100%","91%","40 / 41","89%","Жақсы","good")}
+        </tbody></table>
+      </div>`
+  },
+
+  "Куратор есептері": {
+    title: "Куратор есептері",
+    content: `
+      <div class="page-heading"><div class="heading-icon coordinator">▤</div><div><h2>Куратор есептері</h2><p>Барлық куратордың апталық және айлық есептері</p></div></div>
+      <div class="filter-row"><button class="select">2–8 маусым, 2025 ⌄</button><button class="select">Барлық кураторлар ⌄</button><button class="select">Апталық есеп ⌄</button><button class="select" onclick="toast('Экспорт — demo')">⇩ Экспорттау</button></div>
+      <div class="grid stats">
+        ${stat("✓","Тапсырылған есеп","15","83%","up")}
+        ${stat("◷","Күтудегі есеп","3","17%","down")}
+        ${stat("▲","Орташа прогресс","82%","▲ 6%","up")}
+        ${stat("⚠","Регресс бар","4 куратор","▼ 2","down")}
+        ${stat("♥","Жай-күй тәуекелі","27 оқушы","4.2%","down")}
+      </div>
+      <div class="card chart-card" style="margin-top:14px"><div class="chart-head"><span>Кураторлар бойынша жалпы прогресс</span><span class="select">Пайыз бойынша ⌄</span></div>
+        <div class="bar-list">
+          ${horizontal("Айдана Н.","94%","good")}${horizontal("Аружан М.","91%","good")}${horizontal("Мейіржан А.","88%","good")}${horizontal("Данияр Т.","76%","wait")}${horizontal("Салтанат Е.","61%","bad")}
+        </div>
+      </div>`
+  },
+
+  "Оқушылардың жай-күйі": {
+    title: "Оқушылардың жай-күйі",
+    content: `
+      <div class="page-heading"><div class="heading-icon heart">♡</div><div><h2>Оқушылардың жай-күйі</h2><p>Барлық кураторлар бойынша оқушылардың жалпы жағдайы</p></div></div>
+      <div class="grid stats">
+        ${stat("👥","Барлық оқушы","642","100%","up")}
+        ${stat("✓","Жауап берген","598","93%","up")}
+        ${stat("—","Жауап бермеген","44","7%","down")}
+        ${stat("★","Орташа балл","3.6 / 5","▲ 0.2","up")}
+        ${stat("!","Төмен көрсеткіш (≤2)","27 оқушы","4.2%","down")}
+      </div>
+      <div class="wellbeing-grid">
+        <div class="card"><div class="section-title">Кураторлар бойынша жай-күй</div>
+          ${wellbeingCurator("Айдана Н.","36 оқушы","3.9 / 5","92% жауап","good")}
+          ${wellbeingCurator("Мейіржан А.","42 оқушы","3.7 / 5","95% жауап","good")}
+          ${wellbeingCurator("Данияр Т.","39 оқушы","3.4 / 5","79% жауап","mid")}
+          ${wellbeingCurator("Салтанат Е.","35 оқушы","2.9 / 5","80% жауап","low")}
+        </div>
+        <div class="card"><div class="section-title">Деңгей бойынша жалпы үлестірім</div>
+          ${dist("Барлық оқушы",["5%","10%","28%","35%","22%"])}
+          <div class="level-legend"><span><i class="dot d1"></i>1–2 төмен</span><span><i class="dot d3"></i>3 орташа</span><span><i class="dot d4"></i>4 жақсы</span><span><i class="dot d5"></i>5 өте жоғары</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px"><div class="top"><div class="section-title">Назар қажет ететін оқушылар</div><button class="select">Барлық кураторлар ⌄</button></div>
+        <table class="demo-table"><thead><tr><th>Оқушы</th><th>Куратор</th><th>Орташа балл</th><th>Тәуекел</th><th>Соңғы жауап</th><th>Әрекет</th></tr></thead>
+        <tbody>
+          ${riskRow("Назерке Б.","Салтанат Е.","2.1","Төмен","06.06.2025","Қадағалау")}
+          ${riskRow("Мейіржан Қ.","Данияр Т.","2.3","Төмен","06.06.2025","Қадағалау")}
+          ${riskRow("Аружан С.","Салтанат Е.","2.4","Төмен","05.06.2025","Қадағалау")}
+          ${riskRow("Ермек Т.","Данияр Т.","2.5","Назар","05.06.2025","Қадағалау")}
+        </tbody></table>
+      </div>`
+  },
+
+  "Тапсырмалар": {
+    title: "Координатор тапсырмалары",
+    content: `
+      <div class="page-heading"><div class="heading-icon coordinator">✓</div><div><h2>Кураторларға тапсырмалар</h2><p>Тапсырма беру, дедлайн қою және орындалуын бақылау</p></div></div>
+      <div class="top"><div class="grid stats" style="width:100%">
+        ${stat("✓","Барлық тапсырма","48","▲ 8","up")}
+        ${stat("✓","Орындалған","31","65%","up")}
+        ${stat("◷","Орындалуда","12","25%","up")}
+        ${stat("!","Мерзімі өткен","5","10%","down")}
+      </div></div>
+      <div class="card" style="margin-top:14px"><div class="top"><div class="section-title">Тапсырмалар</div><button class="primary-small" onclick="openTaskModal()">+ Тапсырма беру</button></div>
+        ${coordTask("Апталық есепті толтыру","Барлық куратор","08.06.2025 · 18:00","15 / 18","progress")}
+        ${coordTask("Жай-күй сауалнамасын бақылау","Салтанат Е.","09.06.2025 · 12:00","28 / 35","progress")}
+        ${coordTask("СТ нәтижесі төмен оқушылармен жұмыс","Данияр Т.","10.06.2025 · 18:00","4 / 8","progress")}
+        ${coordTask("Маусым айының айлық есебін дайындау","Барлық куратор","30.06.2025 · 18:00","0 / 18","pending")}
+      </div>`
+  },
+
+  "Координатор аналитикасы": {
+    title: "Координатор аналитикасы",
+    content: `
+      <div class="page-heading"><div class="heading-icon coordinator">▥</div><div><h2>Аналитика</h2><p>Кураторлар мен оқушылар бойынша жиынтық көрсеткіштер</p></div></div>
+      <div class="grid stats">
+        ${stat("↗","Кураторлардың орташа прогресі","82%","▲ 6%","up")}
+        ${stat("★","Оқушылардың орташа нәтижесі","78%","▲ 4%","up")}
+        ${stat("♥","Жай-күй орташа баллы","3.6 / 5","▲ 0.2","up")}
+        ${stat("✓","Есеп тәртібі","83%","▲ 9%","up")}
+        ${stat("⚠","Тәуекел аймағы","4 куратор","▼ 1","down")}
+      </div>
+      <div class="coord-grid" style="margin-top:14px">
+        <div class="card"><div class="section-title">Апталар бойынша жалпы прогресс</div><div class="chart"><div class="gridline g1"></div><div class="gridline g2"></div><div class="gridline g3"></div><svg viewBox="0 0 900 210" preserveAspectRatio="none"><polyline fill="none" stroke="#246ee9" stroke-width="4" points="40,150 250,125 460,108 670,80 860,52"/></svg></div><div class="labels"><span>1-апта</span><span>2-апта</span><span>3-апта</span><span>4-апта</span><span>5-апта</span></div></div>
+        <div class="card"><div class="section-title">Негізгі сигналдар</div>
+          ${signal("🟢","15 куратор","Апталық есепті уақытында тапсырды")}
+          ${signal("🟠","3 куратор","Есеп тапсыруды күтуде")}
+          ${signal("🔴","27 оқушы","Жай-күйі төмен деңгейде")}
+          ${signal("🟣","48 тапсырма","Координатор берген тапсырмалар")}
+        </div>
+      </div>`
+  }
+};
+
+
+const pages = {
+  "Апталық есеп": {
+    title: "Апталық есеп",
+    content: `
+      <div class="grid stats">
+        ${stat("▶","Теориялық<br>сабақ көрді","1 248","▲ 156 (14%)","up")}
+        ${stat("▣","Практикалық<br>сабақ көрді","842","▲ 98 (13%)","up")}
+        ${stat("▣","Live сабақ<br>қатысты","612","▲ 72 (13%)","up")}
+        ${stat("▤","ҮЖ салды","1 035","▼ 45 (4%)","down")}
+        ${stat("?","КУИЗ салды","1 563","▲ 210 (15%)","up")}
+      </div>
+
+      <div class="grid middle" style="margin-top:14px">
+        <div class="card draggable" draggable="true">
+          <div class="twocol">
+            <div>
+              <div class="metric"><div class="metric-title">СТ тапсырды саны</div><div class="big">732</div><div class="delta up">▲ 89 (14%)</div></div>
+              <div class="metric"><div class="metric-title">СТ тапсырмады саны</div><div class="big">488</div><div class="delta down">▼ 38 (7%)</div></div>
+            </div>
+            <div>
+              <div class="metric"><div class="metric-title">СТ тапсырды пайызы</div><div class="metric-row"><div class="donut"><span>60%</span></div><span class="delta up">▲ 6%p</span></div></div>
+              <div class="metric"><div class="metric-title">СТ тапсырмады пайызы</div><div class="metric-row"><div class="donut" style="background:conic-gradient(#df4141 0 40%,#e9edf1 40%)"><span>40%</span></div><span class="delta down">▼ 5%p</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card draggable" draggable="true">
+          ${league("🏅","СТ алтын лигадағылары саны, пайызы","120","12%","gold","12%")}
+          ${league("🥈","СТ күміс лигадағылары саны","210","21%","silver","21%")}
+          ${league("🥉","СТ қола лигадағылары саны","315","31%","bronze","31%")}
+        </div>
+      </div>
+
+      <div class="grid smallrow" style="margin-top:14px">
+        ${small("Жалпы РТ алтын лигадағылары саны","85","8%","up")}
+        ${small("Жалпы РТ күміс лигадағылары саны","136","13%","up")}
+        ${small("Жалпы РТ қола лигадағылары саны, пайызы","279","27%","down")}
+      </div>
+
+      <div class="card chart-card draggable" draggable="true" style="margin-top:14px">
+        <div class="chart-head"><span>Прогресс / регресс динамикасы</span><span class="legend"><span><i></i>Алдыңғы апта</span><span><i class="blue"></i>Ағымдағы апта</span><button class="select" style="padding:6px 10px;margin-left:10px">Пайыз бойынша⌄</button></span></div>
+        <div class="chart"><div class="gridline g1"></div><div class="gridline g2"></div><div class="gridline g3"></div><div class="gridline g4"></div>
+          <svg viewBox="0 0 900 210" preserveAspectRatio="none">
+            <polyline fill="none" stroke="#b8bec8" stroke-width="2" stroke-dasharray="6 5" points="40,80 140,105 240,110 340,92 440,83 540,120 640,95 740,108 840,90"/>
+            <polyline fill="none" stroke="#246ee9" stroke-width="3" points="40,58 140,78 240,72 340,69 440,61 540,86 640,91 740,82 840,72"/>
+            <g fill="#246ee9">${[40,140,240,340,440,540,640,740,840].map((x,i)=>`<circle cx="${x}" cy="${[58,78,72,69,61,86,91,82,72][i]}" r="4"/>`).join("")}</g>
+          </svg>
+        </div>
+        <div class="labels"><span>Теориялық<br>сабақ көрді</span><span>Практикалық<br>сабақ көрді</span><span>Live сабақ<br>қатысты</span><span>ҮЖ салды</span><span>КУИЗ салды</span><span>СТ тапсырды<br>пайызы</span><span>СТ тапсырмады<br>пайызы</span><span>Алтын лига<br>(СТ)</span><span>Қола лига<br>(СТ)</span></div>
+      </div>
+      <div class="footer">↻ &nbsp; Деректер автоматты түрде жаңартылады</div>
+    `
+  },
+  "Басты бет": {
+    title: "Басты бет",
+    content: `
+      <div class="hero card"><div style="font-size:18px;font-weight:750">Қош келдіңіз, Куратор 👋</div><p style="color:#7d8797">JUZ40 платформасының қысқаша шолуы</p></div>
+      <div class="grid stats">
+        ${stat("👥","Белсенді оқушылар","1 248","▲ 8%","up")}
+        ${stat("▣","Осы аптадағы сабақ","186","▲ 12%","up")}
+        ${stat("✓","Орындалған тапсырма","3 426","▲ 18%","up")}
+        ${stat("★","Орташа нәтиже","78%","▲ 4%","up")}
+        ${stat("!","Назар аударуды қажет етеді","24","▼ 6%","down")}
+      </div>
+      <div class="grid middle">
+        <div class="card"><div class="metric-title">Апталық белсенділік</div><div class="big">84%</div><div class="bar"><div class="fill" style="width:84%;background:#246ee9"></div></div><p class="vs">Өткен аптамен салыстырғанда +7%</p></div>
+        <div class="card"><div class="metric-title">Соңғы әрекеттер</div><p>• 12 оқушы жаңа тапсырма орындады</p><p>• 8 оқушы Live сабаққа қатысты</p><p>• 5 жаңа тест жарияланды</p></div>
+      </div>`
+  },
+  "Оқушылар": {
+    title: "Оқушылар",
+    content: `
+      <div class="card"><div class="top" style="margin:0 0 15px"><b>Оқушылар тізімі</b><button class="select">Фильтр ⌄</button></div>
+      <table class="demo-table"><thead><tr><th>Оқушы</th><th>Сынып</th><th>Белсенділік</th><th>Нәтиже</th><th>Лига</th></tr></thead>
+      <tbody>
+      ${student("Айдана С.","11-А","92%","86%","🥇 Алтын")}
+      ${student("Нұрсұлтан Б.","11-Б","84%","79%","🥈 Күміс")}
+      ${student("Мадина Қ.","11-А","76%","72%","🥈 Күміс")}
+      ${student("Әлихан Т.","11-В","63%","61%","🥉 Қола")}
+      ${student("Аружан М.","11-Б","95%","91%","🥇 Алтын")}
+      </tbody></table></div>`
+  },
+  "Сабақтар": {
+    title: "Сабақтар",
+    content: `
+      <div class="grid stats">
+        ${stat("▶","Теориялық сабақ","64","▲ 8 осы апта","up")}
+        ${stat("▣","Практикалық сабақ","38","▲ 5 осы апта","up")}
+        ${stat("●","Live сабақ","12","▲ 2 осы апта","up")}
+        ${stat("◷","Жоспарланған","9","Бүгін 3 сабақ","up")}
+        ${stat("✓","Аяқталған","105","▲ 11%","up")}
+      </div>
+      <div class="card" style="margin-top:14px"><div class="metric-title">Алдағы сабақтар</div>
+      ${lesson("16:00","Дүниежүзі тарихы","11-А","Практикалық сабақ")}
+      ${lesson("18:00","Қазақстан тарихы","11-Б","Live сабақ")}
+      ${lesson("20:00","Дүниежүзі тарихы","11-В","Теориялық сабақ")}
+      </div>`
+  },
+  "Тапсырмалар": {
+    title: "Тапсырмалар",
+    content: `
+      <div class="grid stats">
+        ${stat("✓","Барлық тапсырма","1 842","▲ 12%","up")}
+        ${stat("◷","Тексерілуде","126","▲ 14","up")}
+        ${stat("✓","Орындалды","1 426","▲ 18%","up")}
+        ${stat("!","Орындалмады","290","▼ 7%","down")}
+        ${stat("★","Орташа балл","78%","▲ 5%","up")}
+      </div>
+      <div class="card" style="margin-top:14px"><div class="metric-title">Соңғы тапсырмалар</div>
+      ${task("Бірінші дүниежүзілік соғыс","Тарих","124 жауап","78%")}
+      ${task("Қайта өрлеу дәуірі","Тарих","98 жауап","84%")}
+      ${task("Қырғи қабақ соғыс","Тарих","156 жауап","71%")}
+      </div>`
+  },
+  "Тестер": {
+    title: "Тестер",
+    content: `
+      <div class="grid stats">
+        ${stat("?","Барлық тест","86","▲ 9","up")}
+        ${stat("✓","Тапсырылған","1 563","▲ 15%","up")}
+        ${stat("★","Орташа нәтиже","74%","▲ 4%","up")}
+        ${stat("◷","Белсенді тест","12","Бүгін","up")}
+        ${stat("⚠","Қайта тапсыру","84","▼ 12%","down")}
+      </div>
+      <div class="card" style="margin-top:14px"><div class="metric-title">Тесттер рейтингі</div>
+      ${task("Дүниежүзі тарихы — Ежелгі кезең","25 сұрақ","214 жауап","82%")}
+      ${task("Орта ғасырлар","30 сұрақ","186 жауап","76%")}
+      ${task("XX ғасыр тарихы","40 сұрақ","312 жауап","69%")}
+      </div>`
+  },
+  "Аналитика": {
+    title: "Аналитика",
+    content: `
+      <div class="grid stats">
+        ${stat("↗","Жалпы прогресс","82%","▲ 7%","up")}
+        ${stat("★","Орташа балл","78%","▲ 5%","up")}
+        ${stat("✓","Орындалу пайызы","84%","▲ 9%","up")}
+        ${stat("◉","Белсенділік","91%","▲ 3%","up")}
+        ${stat("⚠","Регресс","8%","▼ 2%","down")}
+      </div>
+      <div class="card chart-card"><div class="chart-head"><span>Нәтиже динамикасы</span><span class="select">Соңғы 5 апта ⌄</span></div>
+      <div class="chart"><div class="gridline g1"></div><div class="gridline g2"></div><div class="gridline g3"></div><div class="gridline g4"></div>
+      <svg viewBox="0 0 900 210" preserveAspectRatio="none"><polyline fill="none" stroke="#246ee9" stroke-width="4" points="40,150 250,125 460,105 670,82 860,55"/></svg></div>
+      <div class="labels"><span>1-апта</span><span>2-апта</span><span>3-апта</span><span>4-апта</span><span>5-апта</span></div></div>`
+  },
+  "Менің жай-күйім": {
+    title: "Менің жай-күйім",
+    content: `
+      <div class="page-heading"><div class="heading-icon heart">♡</div><div><h2>Менің жай-күйім</h2><p>Өзіңді қалай сезініп жүргеніңді бағала</p></div></div>
+      <div class="wellbeing-layout">
+        <div class="card survey-card">
+          <div class="survey-progress"><b>Сұрақ 1 / 4</b><div class="progress-line"><span style="width:25%"></span></div></div>
+          ${question("Қазіргі көңіл-күйіңді 1–5 аралығында қалай бағалайсың?","mood")}
+          ${question("Соңғы уақытта өзіңді қаншалықты сергек және күш-қуатың бар деп сезінесің?","energy")}
+          ${question("Оқу мен жеке өміріңнің қазіргі тепе-теңдігін қалай бағалайсың?","balance")}
+          ${question("Қиындық туындағанда көмек сұрап, қолдау ала алатыныңа қаншалықты сенімдісің?","support")}
+          <button class="primary-btn" onclick="finishSurvey()">Аяқтау</button>
+        </div>
+        <div>
+          <div class="card progress-card"><b>Сенің прогресің</b><div class="big-ring"><span id="surveyPct">0%</span></div><div class="progress-count"><b id="answeredCount">0</b> / 4 сұрақ</div></div>
+          <div class="encourage"><div class="spark">✦</div><b>Сен маңыздысың!</b><p>Өзіңді тыңдау – дамуыңның алғашқы қадамы.<br>Өзіңе қамқор бол, алға ұмтыл, сен бәріне қабілеттісің!</p><div>💜</div></div>
+        </div>
+      </div>
+      <div class="privacy-note">♙ &nbsp; Бұл деректер құпия. Сауалнама нәтижелері тек жалпы статистика үшін пайдаланылады.</div>
+    `
+  },
+  "Жай-күй статистикасы": {
+    title: "Оқушылардың жай-күйі",
+    content: `
+      <div class="page-heading"><div class="heading-icon heart">♡</div><div><h2>Оқушылардың жай-күйі</h2><p>Жалпы статистика және оқушылардың жауаптары</p></div></div>
+      <div class="grid stats">
+        ${stat("👥","Жалпы оқушы","40","100%","up")}
+        ${stat("✓","Жауап берген","38","95%","up")}
+        ${stat("—","Жауап бермеген","2","5%","down")}
+        ${stat("★","Орташа жалпы балл","3.4 / 5","","+")}
+        ${stat("!","Төмен көрсеткіш (≤2)","6 оқушы","15%","down")}
+      </div>
+      <div class="wellbeing-grid">
+        <div class="card question-scores"><div class="section-title">Сұрақтар бойынша орташа балл (1–5)</div>
+          ${score("1. Қазіргі көңіл-күйіңді қалай бағалайсың?","3.2")}
+          ${score("2. Өзіңді қаншалықты сергек және күш-қуатты сезінесің?","3.6")}
+          ${score("3. Оқу мен жеке өміріңнің тепе-теңдігі?","3.1")}
+          ${score("4. Көмек сұрап, қолдау ала алатыныңа сенімдісің?","3.7")}
+        </div>
+        <div class="card distribution"><div class="section-title">Деңгей бойынша үлестірім</div>
+          ${dist("Сұрақ 1",["8%","18%","32%","28%","14%"])}
+          ${dist("Сұрақ 2",["5%","15%","28%","30%","22%"])}
+          ${dist("Сұрақ 3",["10%","22%","30%","25%","13%"])}
+          ${dist("Сұрақ 4",["5%","13%","22%","32%","28%"])}
+        </div>
+      </div>
+      <div class="card answers-table"><div class="top" style="margin:0 0 10px"><div class="section-title">Оқушылардың жауаптары</div><button class="select">Барлық сыныптар ⌄</button></div>
+        <div class="searchbox">⌕ &nbsp; Оқушыны іздеу...</div>
+        <table class="demo-table wellbeing-table"><thead><tr><th>#</th><th>Оқушының аты</th><th>Сұрақ 1<br><small>Көңіл-күй</small></th><th>Сұрақ 2<br><small>Энергия</small></th><th>Сұрақ 3<br><small>Тепе-теңдік</small></th><th>Сұрақ 4<br><small>Қолдау сенімділігі</small></th><th>Орташа балл</th><th>Жалпы деңгей</th><th>Жауап берген уақыты</th></tr></thead>
+        <tbody>
+          ${wellRow(1,"Айдана Н.","4","4","3","4","3.8","Жақсы","06.06.2025, 21:15")}
+          ${wellRow(2,"Мейіржан А.","3","4","2","4","3.3","Орташа","06.06.2025, 20:47")}
+          ${wellRow(3,"Назерке Б.","2","3","2","3","2.5","Төмен","06.06.2025, 19:30")}
+          ${wellRow(4,"Данияр Т.","4","5","4","4","4.3","Жақсы","06.06.2025, 18:55")}
+          ${wellRow(5,"Салтанат Е.","3","3","3","4","3.3","Орташа","06.06.2025, 18:20")}
+        </tbody></table>
+      </div>
+      <div class="privacy-note">♙ &nbsp; Бұл деректер құпия. Сауалнама нәтижелері тек жалпы статистика үшін пайдаланылады.</div>
+    `
+  },
+  "Хабарламалар": {
+    title: "Хабарламалар",
+    content: `
+      <div class="card"><div class="top" style="margin:0 0 10px"><b>Хабарламалар</b><span class="vs">3 жаңа</span></div>
+      ${notice("🔵","Жаңа тапсырма жарияланды","Дүниежүзі тарихы бойынша жаңа практикалық тапсырма қосылды.","2 мин бұрын")}
+      ${notice("🟢","Live сабақ аяқталды","Бүгінгі Live сабаққа 48 оқушы қатысты.","1 сағ бұрын")}
+      ${notice("🟠","Нәтиже төмендеді","11-Б сыныбындағы 6 оқушының соңғы тест нәтижесі төмендеді.","3 сағ бұрын")}
+      ${notice("🟣","Апталық есеп дайын","2–8 маусым аралығындағы есеп дайын.","Кеше")}
+      </div>`
+  },
+  "Параметрлер": {
+    title: "Параметрлер",
+    content: `
+      <div class="card settings"><div class="metric-title">Жүйе параметрлері</div>
+      ${setting("Автоматты жаңарту","Деректерді автоматты түрде жаңарту",true)}
+      ${setting("Хабарламалар","Жаңа әрекеттер туралы хабарлау",true)}
+      ${setting("Апталық есеп","Әр дүйсенбіде есеп дайындау",false)}
+      ${setting("Demo режимі","Тек мысал деректерін көрсету",true)}
+      </div>`
+  }
+};
+
+Object.assign(pages, coordinatorPages);
+
+function stat(icon,title,value,delta,cls){
+  return `<div class="card stat draggable" draggable="true"><div class="stat-top"><div class="circle">${icon}</div><span>${title}</span></div><div class="stat-value">${value}</div><div class="delta ${cls}">${delta}</div><div class="vs">vs алдыңғы апта</div></div>`;
+}
+function league(icon,name,num,pct,color,width){
+  return `<div class="league"><div class="medal">${icon}</div><div><div class="league-name">${name}</div><div class="league-num">${num}</div><div class="bar"><div class="fill ${color}" style="width:${width}"></div></div></div><div class="pct">${pct}<br><span class="up">▲ 2%p</span></div></div>`;
+}
+function small(name,num,pct,cls){return `<div class="card smallcard draggable" draggable="true"><div class="metric-title">${name}</div><div class="num">${num} <span style="font-size:14px">${pct}</span></div><div class="delta ${cls}">${cls==="up"?"▲":"▼"} 2%p</div></div>`}
+function student(n,c,a,r,l){return `<tr><td><b>${n}</b></td><td>${c}</td><td>${a}</td><td><b>${r}</b></td><td>${l}</td></tr>`}
+function lesson(time,name,cls,type){return `<div class="listrow"><b>${time}</b><div><b>${name}</b><div class="vs">${cls} · ${type}</div></div><button class="select">Ашу</button></div>`}
+function task(name,type,count,result){return `<div class="listrow"><div><b>${name}</b><div class="vs">${type} · ${count}</div></div><b>${result}</b><button class="select">Көру</button></div>`}
+function notice(icon,title,text,time){return `<div class="notice"><div class="notice-icon">${icon}</div><div><b>${title}</b><div class="vs">${text}</div></div><span class="vs">${time}</span></div>`}
+function setting(title,text,on){return `<div class="setting"><div><b>${title}</b><div class="vs">${text}</div></div><div class="switch ${on?"on":""}" onclick="this.classList.toggle('on')"><div></div></div></div>`}
+
+
+function question(text,key){
+  return `<div class="question-block"><div class="question-text">${text}</div><div class="answer-options">
+    ${[1,2,3,4,5].map(n=>`<button class="answer-btn" data-key="${key}" data-value="${n}" onclick="chooseAnswer(this)"><span class="face f${n}">${["☹","🙁","😐","🙂","😊"][n-1]}</span><span>${n}</span></button>`).join("")}
+  </div></div>`;
+}
+function chooseAnswer(btn){
+  document.querySelectorAll(`.answer-btn[data-key="${btn.dataset.key}"]`).forEach(x=>x.classList.remove("chosen"));
+  btn.classList.add("chosen");
+  const answered = new Set([...document.querySelectorAll(".answer-btn.chosen")].map(x=>x.dataset.key)).size;
+  document.getElementById("answeredCount").textContent = answered;
+  document.getElementById("surveyPct").textContent = Math.round(answered/4*100)+"%";
+  const ring=document.querySelector(".big-ring");
+  if(ring) ring.style.background=`conic-gradient(#7661e8 0 ${answered/4*100}%,#e7eaf0 ${answered/4*100}% 100%)`;
+}
+function finishSurvey(){
+  const answered=document.querySelectorAll(".answer-btn.chosen").length;
+  if(answered<4){toast("Алдымен барлық 4 сұраққа жауап беріңіз");return}
+  toast("Сауалнама сәтті аяқталды 💜");
+}
+function score(text,value){
+  const width=(parseFloat(value)/5*100)+"%";
+  return `<div class="score-row"><div>${text}</div><div class="score-bar"><span style="width:${width}"></span></div><b>${value}</b></div>`;
+}
+function dist(name,vals){
+  return `<div class="dist-row"><span class="dist-name">${name}</span><div class="stacked">${vals.map((v,i)=>`<span class="d${i+1}" style="width:${v}">${v}</span>`).join("")}</div></div>`;
+}
+function wellRow(i,name,a,b,c,d,avg,level,time){
+  const cls=level==="Жақсы"?"good":level==="Төмен"?"low":"mid";
+  return `<tr><td>${i}</td><td><b>${name}</b></td>${[a,b,c,d].map(v=>`<td><span class="score-pill s${v}">${["☹","🙁","😐","🙂","😊"][v-1]} ${v}</span></td>`).join("")}<td><b>${avg}</b></td><td><span class="level ${cls}">${level}</span></td><td>${time}</td></tr>`;
+}
+
+
+function coordStatus(name,sub,status,cls,pct){return `<div class="coord-status"><div class="avatar">${name[0]}</div><div class="coord-main"><b>${name}</b><div class="vs">${sub}</div></div><span class="status ${cls}">${status}</span><b>${pct}</b><button class="select" onclick="toast('${name} профилі — demo')">Көру</button></div>`}
+function miniKpi(title,num,sub){return `<div class="mini-kpi"><div><span>${title}</span><b>${num}</b></div><small>${sub}</small></div>`}
+function activity(name,text,time,color){return `<div class="activity"><span class="activity-dot ${color}"></span><div><b>${name}</b> ${text}<div class="vs">${time}</div></div></div>`}
+function curatorRow(name,students,report,metric,well,result,status,cls){return `<tr><td><b>${name}</b></td><td>${students}</td><td>${report}</td><td>${metric}</td><td>${well}</td><td><b>${result}</b></td><td><span class="status ${cls}">${status}</span></td><td><button class="select" onclick="toast('${name} есебі — demo')">Көру</button></td></tr>`}
+function horizontal(name,pct,cls){return `<div class="hbar-row"><span>${name}</span><div class="hbar"><i class="${cls}" style="width:${pct}"></i></div><b>${pct}</b></div>`}
+function wellbeingCurator(name,students,avg,response,cls){return `<div class="wb-curator"><div class="avatar">${name[0]}</div><div class="coord-main"><b>${name}</b><div class="vs">${students} · ${response}</div></div><b>${avg}</b><span class="status ${cls}">${cls==="low"?"Назар қажет":cls==="mid"?"Орташа":"Жақсы"}</span></div>`}
+function riskRow(name,curator,avg,risk,date,action){return `<tr><td><b>${name}</b></td><td>${curator}</td><td><b>${avg}</b></td><td><span class="status bad">${risk}</span></td><td>${date}</td><td><button class="select" onclick="toast('${name} бақылауға алынды')">${action}</button></td></tr>`}
+function coordTask(title,who,due,count,cls){return `<div class="coord-task"><div class="task-icon">✓</div><div class="coord-main"><b>${title}</b><div class="vs">${who} · Дедлайн: ${due}</div><div class="task-progress"><span style="width:${parseInt(count)*5.55}%"></span></div></div><b>${count}</b><span class="status ${cls==="progress"?"good":"wait"}">${cls==="progress"?"Орындалуда":"Күтуде"}</span></div>`}
+function signal(icon,title,text){return `<div class="signal"><span>${icon}</span><div><b>${title}</b><div class="vs">${text}</div></div></div>`}
+function render(name){
+  const page=pages[name]||pages["Апталық есеп"];
+  document.getElementById("pageTitle").textContent=page.title;
+  document.getElementById("pageContent").innerHTML=page.content;
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.textContent.trim()===name));
+  enableDrag();
+}
+
+function page(name){ render(name); }
+let currentRole = "Куратор";
+function switchRole(){
+  currentRole = currentRole==="Куратор" ? "Координатор" : "Куратор";
+  const roleBtn=document.querySelector(".role-btn");
+  if(roleBtn) roleBtn.innerHTML=currentRole+" <span>⌄</span>";
+  if(currentRole==="Координатор"){
+    render("Координатор — Басты бет");
+    toast("Координатор режимі қосылды");
+  } else {
+    render("Басты бет");
+    toast("Куратор режимі қосылды");
+  }
+}
+function openTaskModal(){
+  const m=document.getElementById("taskModal"); if(m) m.classList.add("show");
+}
+function closeTaskModal(){const m=document.getElementById("taskModal");if(m)m.classList.remove("show")}
+function sendCoordTask(){
+  closeTaskModal(); toast("Тапсырма кураторларға жіберілді ✓");
+}
+function coordFilter(){toast("Фильтр — demo")}
+
+function toast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2200);
+}
+function changeWeek(){toast("Апта таңдау терезесі — demo");}
+function exportDemo(){toast("Demo: есеп экспортталды");}
+
+function enableDrag(){
+  document.querySelectorAll(".draggable").forEach(el=>{
+    el.addEventListener("dragstart",()=>{window.dragged=el;el.classList.add("dragging")});
+    el.addEventListener("dragend",()=>{el.classList.remove("dragging");window.dragged=null});
+    el.addEventListener("dragover",e=>{
+      e.preventDefault();
+      const d=window.dragged;
+      if(!d || d===el)return;
+      const rect=el.getBoundingClientRect();
+      const after=(e.clientY>rect.top+rect.height/2);
+      el.parentNode.insertBefore(d,after?el.nextSibling:el);
+    });
+  });
+}
+
+render("Апталық есеп");
+</script>
+
+<div id="taskModal" class="modal">
+  <div class="modal-box">
+    <div class="top"><h3 style="margin:0">Кураторға тапсырма беру</h3><button class="close" onclick="closeTaskModal()">×</button></div>
+    <label>Тапсырма атауы</label><input id="taskName" placeholder="Мысалы: Апталық есепті толтыру">
+    <label>Кімге</label><select><option>Барлық куратор</option><option>Айдана Н.</option><option>Мейіржан А.</option><option>Данияр Т.</option><option>Салтанат Е.</option></select>
+    <label>Дедлайн</label><input type="date">
+    <label>Қосымша түсініктеме</label><textarea placeholder="Тапсырма туралы қысқаша ақпарат..."></textarea>
+    <button class="primary-btn" style="width:100%" onclick="sendCoordTask()">Тапсырманы жіберу</button>
+  </div>
+</div>
+</body>
+</html>
